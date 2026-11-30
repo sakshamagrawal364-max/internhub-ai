@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Internships — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="container">
+    <div style="padding-top:36px;">
+      <h1 style="font-size:2.1rem;">Discover <span class="gradient-text">Internships</span></h1>
+      <p style="color:var(--text-secondary);margin-top:6px;">
+        Filter by domain, location, work mode, stipend, duration, and experience level. Demo listings are clearly labeled.
+      </p>
+    </div>
+
+    <div class="discovery-layout">
+      <!-- Filters Sidebar -->
+      <aside class="glass-card filters-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3>Filters</h3>
+          <button type="button" id="reset-filters-btn" class="btn btn-ghost btn-sm">Reset</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-q">Keyword / Skill</label>
+          <input class="form-control" type="text" id="filter-q" placeholder="e.g. Node.js, Python, Figma" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-domain">Domain</label>
+          <select class="form-control" id="filter-domain">
+            <option value="all">All Domains</option>
+            <option value="Web Development">Web Development</option>
+            <option value="AI & Machine Learning">AI &amp; Machine Learning</option>
+            <option value="Data Science">Data Science</option>
+            <option value="UI/UX Design">UI/UX Design</option>
+            <option value="App Development">App Development</option>
+            <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+            <option value="Cybersecurity">Cybersecurity</option>
+            <option value="Digital Marketing">Digital Marketing</option>
+            <option value="Product Management">Product Management</option>
+            <option value="Content & Technical Writing">Content &amp; Technical Writing</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-location">Location</label>
+          <input class="form-control" type="text" id="filter-location" placeholder="City or Country" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-work-mode">Work Mode</label>
+          <select class="form-control" id="filter-work-mode">
+            <option value="all">All Modes</option>
+            <option value="Remote">Remote</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="On-site">On-site</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-paid">Compensation</label>
+          <select class="form-control" id="filter-paid">
+            <option value="all">Paid &amp; Unpaid</option>
+            <option value="paid">Paid Only</option>
+            <option value="unpaid">Unpaid Only</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-min-stipend">Minimum Stipend ($/mo)</label>
+          <input class="form-control" type="number" id="filter-min-stipend" min="0" step="100" placeholder="e.g. 500" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="filter-duration">Duration</label>
+          <select class="form-control" id="filter-duration">
+            <option value="all">Any Duration</option>
+            <option value="1-2">1–2 Months</option>
+            <option value="3-4">3–4 Months</option>
+            <option value="6+">5–6+ Months</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="filter-experience">Experience Level</label>
+          <select class="form-control" id="filter-experience">
+            <option value="all">All Levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+      </aside>
+
+      <!-- Results -->
+      <section>
+        <div class="discovery-toolbar">
+          <div id="internships-count" style="color:var(--text-secondary);font-weight:500;">Loading internships...</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label for="filter-sort" style="font-size:0.86rem;color:var(--text-secondary);">Sort by:</label>
+            <select class="form-control" id="filter-sort" style="width:auto;padding:8px 12px;">
+              <option value="latest">Latest</option>
+              <option value="highest_stipend">Highest Stipend</option>
+              <option value="relevant">Most Relevant (AI Match)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="internships-grid">
+          <div class="glass-card" style="padding:24px;">Loading...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Apply Modal -->
+  <div class="modal-backdrop" id="apply-modal">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-opp-title" style="font-size:1.35rem;">Internship Title</h2>
+          <p id="modal-opp-org" class="opp-org"></p>
+        </div>
+        <button type="button" id="close-apply-modal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p id="modal-opp-desc" style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:12px;"></p>
+      <p id="modal-opp-meta" style="font-size:0.84rem;color:#a5b4fc;margin-bottom:18px;"></p>
+
+      <form id="internship-apply-form">
+        <input type="hidden" id="modal-opp-id" />
+        <div class="form-group">
+          <label class="form-label" for="modal-cover-note">Why are you a great fit? (Optional cover note)</label>
+          <textarea class="form-control" id="modal-cover-note" placeholder="Highlight relevant projects, coursework, or skills..."></textarea>
+        </div>
+        <button type="submit" id="modal-apply-submit" class="btn btn-primary" style="width:100%;">Submit Application</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script src="/js/internships.js"></script>
+</body>
+</html>

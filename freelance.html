@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freelance Projects — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="container">
+    <div style="padding-top:36px;">
+      <h1 style="font-size:2.1rem;">Freelance <span class="gradient-text">Project Finder</span></h1>
+      <p style="color:var(--text-secondary);margin-top:6px;">
+        Real-world demo freelance gigs across 8 categories. Submit proposals and build your portfolio.
+      </p>
+    </div>
+
+    <div class="discovery-layout">
+      <!-- Filters -->
+      <aside class="glass-card filters-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3>Filters</h3>
+          <button type="button" id="free-reset-btn" class="btn btn-ghost btn-sm">Reset</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="free-q">Keyword / Skill</label>
+          <input class="form-control" type="text" id="free-q" placeholder="e.g. Landing page, Figma, NLP" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="free-category">Category</label>
+          <select class="form-control" id="free-category">
+            <option value="all">All Categories</option>
+            <option value="Web Development">Web Development</option>
+            <option value="App Development">App Development</option>
+            <option value="Graphic Design">Graphic Design</option>
+            <option value="Video Editing">Video Editing</option>
+            <option value="Content Writing">Content Writing</option>
+            <option value="Digital Marketing">Digital Marketing</option>
+            <option value="UI/UX Design">UI/UX Design</option>
+            <option value="AI and Machine Learning">AI and Machine Learning</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="free-min-budget">Minimum Budget ($)</label>
+          <input class="form-control" type="number" id="free-min-budget" min="0" step="50" placeholder="e.g. 300" />
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="free-experience">Experience Level</label>
+          <select class="form-control" id="free-experience">
+            <option value="all">All Levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+      </aside>
+
+      <!-- Results -->
+      <section>
+        <div class="discovery-toolbar">
+          <div id="freelance-count" style="color:var(--text-secondary);font-weight:500;">Loading projects...</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label for="free-sort" style="font-size:0.86rem;color:var(--text-secondary);">Sort by:</label>
+            <select class="form-control" id="free-sort" style="width:auto;padding:8px 12px;">
+              <option value="latest">Latest</option>
+              <option value="highest_budget">Highest Budget</option>
+              <option value="relevant">Most Relevant (AI Match)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="freelance-grid">
+          <div class="glass-card" style="padding:24px;">Loading...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Proposal Modal -->
+  <div class="modal-backdrop" id="proposal-modal">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="prop-title" style="font-size:1.35rem;">Project Title</h2>
+          <p id="prop-client" class="opp-org"></p>
+        </div>
+        <button type="button" id="close-proposal-modal" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p id="prop-desc" style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:18px;"></p>
+
+      <form id="freelance-proposal-form">
+        <input type="hidden" id="prop-opp-id" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="prop-bid">Your Proposed Bid</label>
+            <input class="form-control" type="text" id="prop-bid" required placeholder="$450" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prop-timeline">Estimated Timeline</label>
+            <input class="form-control" type="text" id="prop-timeline" required placeholder="e.g. 2 Weeks" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="prop-text">Project Proposal *</label>
+          <textarea class="form-control" id="prop-text" required placeholder="Describe your technical approach, relevant experience, and deliverables..."></textarea>
+        </div>
+        <button type="submit" id="prop-submit-btn" class="btn btn-primary" style="width:100%;">Submit Proposal</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script src="/js/freelance.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="container" style="padding:36px 24px 64px;max-width:860px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:2rem;">My <span class="gradient-text">Student Profile</span></h1>
+        <p style="color:var(--text-secondary);">Keep your skills and interests updated for accurate AI Match scores.</p>
+      </div>
+      <a href="/dashboard.html" class="btn btn-secondary btn-sm">← Back to Dashboard</a>
+    </div>
+
+    <div class="glass-card" style="padding:22px;margin-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Profile Completion</strong>
+        <span id="profile-completion-pct" class="gradient-text" style="font-weight:700;">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="profile-completion-bar" style="width:0%;"></div>
+      </div>
+    </div>
+
+    <div class="glass-card" style="padding:32px;">
+      <form id="profile-form">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="prof-name">Full Name</label>
+            <input class="form-control" type="text" id="prof-name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prof-email">Email (read-only)</label>
+            <input class="form-control" type="email" id="prof-email" disabled />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="prof-college">College / University</label>
+            <input class="form-control" type="text" id="prof-college" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prof-course">Course / Degree</label>
+            <input class="form-control" type="text" id="prof-course" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="prof-grad-year">Graduation Year</label>
+            <input class="form-control" type="number" id="prof-grad-year" min="2020" max="2035" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prof-experience">Experience Level</label>
+            <select class="form-control" id="prof-experience">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prof-skills">Skills (comma-separated)</label>
+          <input class="form-control" type="text" id="prof-skills" placeholder="JavaScript, HTML, CSS, Node.js, Python, SQL" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prof-interests">Interests / Domains (comma-separated)</label>
+          <input class="form-control" type="text" id="prof-interests" placeholder="Web Development, AI & Machine Learning, UI/UX Design" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prof-portfolio">Portfolio / GitHub / LinkedIn URL</label>
+          <input class="form-control" type="url" id="prof-portfolio" placeholder="https://github.com/username" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="prof-bio">Short Bio</label>
+          <textarea class="form-control" id="prof-bio" placeholder="Tell recruiters and clients about yourself..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await window.InternHub.initPage('profile');
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      const { api, showToast } = window.InternHub;
+
+      async function loadProfile() {
+        const data = await api('/api/auth/me');
+        const u = data.user;
+        document.getElementById('prof-name').value = u.name || '';
+        document.getElementById('prof-email').value = u.email || '';
+        document.getElementById('prof-college').value = u.college || '';
+        document.getElementById('prof-course').value = u.course || '';
+        document.getElementById('prof-grad-year').value = u.graduation_year || 2027;
+        document.getElementById('prof-experience').value = u.experience_level || 'Beginner';
+        document.getElementById('prof-skills').value = (u.skills || []).join(', ');
+        document.getElementById('prof-interests').value = (u.interests || []).join(', ');
+        document.getElementById('prof-portfolio').value = u.portfolio_url || '';
+        document.getElementById('prof-bio').value = u.bio || '';
+
+        document.getElementById('profile-completion-pct').textContent = `${data.profileCompletion}%`;
+        document.getElementById('profile-completion-bar').style.width = `${data.profileCompletion}%`;
+      }
+
+      document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await api('/api/auth/profile', {
+            method: 'PUT',
+            body: JSON.stringify({
+              name: document.getElementById('prof-name').value.trim(),
+              college: document.getElementById('prof-college').value.trim(),
+              course: document.getElementById('prof-course').value.trim(),
+              graduation_year: document.getElementById('prof-grad-year').value,
+              experience_level: document.getElementById('prof-experience').value,
+              skills: document.getElementById('prof-skills').value,
+              interests: document.getElementById('prof-interests').value,
+              portfolio_url: document.getElementById('prof-portfolio').value.trim(),
+              bio: document.getElementById('prof-bio').value.trim()
+            })
+          });
+          document.getElementById('profile-completion-pct').textContent = `${res.profileCompletion}%`;
+          document.getElementById('profile-completion-bar').style.width = `${res.profileCompletion}%`;
+          showToast('Profile saved! AI Match scores updated.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      loadProfile();
+    });
+  </script>
+</body>
+</html>

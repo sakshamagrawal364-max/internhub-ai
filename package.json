@@ -1,0 +1,21 @@
+{
+  "name": "internhub-ai",
+  "version": "1.0.0",
+  "description": "INTERNHUB AI - AI-Powered Internship & Freelance Platform for Students and Beginners",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "seed": "node server/seed.js"
+  },
+  "keywords": ["internship", "freelance", "ai-matching", "students", "career"],
+  "author": "INTERNHUB AI",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.5.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1"
+  }
+}

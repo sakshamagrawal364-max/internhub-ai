@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INTERNHUB AI — Your Skills. Your Opportunities. Your Future.</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-pill">
+          <span>✨</span>
+          <span>AI-Powered Skill Matching • Built for Students & Beginners</span>
+        </div>
+
+        <h1>Find Opportunities That Match <span class="gradient-text">Your Potential.</span></h1>
+        <p class="hero-subtitle">
+          Discover internships, freelance projects and real-world opportunities tailored to your skills.
+        </p>
+
+        <form id="hero-search-form" class="glass-card hero-search-bar">
+          <input type="text" id="hero-q" placeholder="Search by role, skill or keyword (e.g. Python, React, Figma)" />
+          <input type="text" id="hero-location" placeholder="Location (e.g. Remote, Bengaluru, London)" />
+          <select id="hero-type">
+            <option value="internship">Internships</option>
+            <option value="freelance">Freelance Projects</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-lg">Search</button>
+        </form>
+
+        <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:18px;">
+          <a href="/internships.html" class="btn btn-secondary">Browse All Internships</a>
+          <a href="/freelance.html" class="btn btn-secondary">Explore Freelance Projects</a>
+          <a href="/register.html" class="btn btn-primary">Get AI Match Score</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statistics Section -->
+    <section class="section" style="padding-top:20px;">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="glass-card stat-card">
+            <div class="stat-value gradient-text" id="stat-internships">16+</div>
+            <div class="stat-label">Active Demo Internships</div>
+          </div>
+          <div class="glass-card stat-card">
+            <div class="stat-value gradient-text" id="stat-freelance">16+</div>
+            <div class="stat-label">Freelance Projects</div>
+          </div>
+          <div class="glass-card stat-card">
+            <div class="stat-value gradient-text" id="stat-students">1+</div>
+            <div class="stat-label">Registered Students</div>
+          </div>
+          <div class="glass-card stat-card">
+            <div class="stat-value gradient-text" id="stat-applications">2+</div>
+            <div class="stat-label">Applications Tracked</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Popular Skills -->
+    <section class="section">
+      <div class="container" style="text-align:center;">
+        <h2 style="font-size:1.9rem;margin-bottom:8px;">Popular Skills</h2>
+        <p style="color:var(--text-secondary);margin-bottom:28px;">Click any skill to discover matching internships instantly</p>
+        <div class="skills-cloud">
+          <button class="popular-skill-btn" data-skill="JavaScript">JavaScript</button>
+          <button class="popular-skill-btn" data-skill="Python">Python</button>
+          <button class="popular-skill-btn" data-skill="Node.js">Node.js</button>
+          <button class="popular-skill-btn" data-skill="HTML">HTML &amp; CSS</button>
+          <button class="popular-skill-btn" data-skill="Figma">Figma / UI/UX</button>
+          <button class="popular-skill-btn" data-skill="Machine Learning">Machine Learning</button>
+          <button class="popular-skill-btn" data-skill="SQL">SQL &amp; Data</button>
+          <button class="popular-skill-btn" data-skill="Flutter">Flutter</button>
+          <button class="popular-skill-btn" data-skill="Docker">Docker &amp; Cloud</button>
+          <button class="popular-skill-btn" data-skill="SEO">SEO &amp; Marketing</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Opportunities -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>Featured Opportunities</h2>
+            <p>Curated demo internships and freelance gigs across top tech &amp; creative domains</p>
+          </div>
+          <a href="/internships.html" class="btn btn-secondary btn-sm">View All Listings →</a>
+        </div>
+        <div class="cards-grid" id="featured-opportunities-grid">
+          <div class="glass-card" style="padding:24px;">Loading featured opportunities...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section">
+      <div class="container">
+        <div style="text-align:center;margin-bottom:36px;">
+          <h2 style="font-size:1.9rem;">How INTERNHUB AI Works</h2>
+          <p style="color:var(--text-secondary);margin-top:6px;">Three simple steps from student profile to real-world opportunity</p>
+        </div>
+        <div class="steps-grid">
+          <div class="glass-card step-card">
+            <div class="step-number">1</div>
+            <h3 style="margin-bottom:10px;">Build Your Skill Profile</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Sign up with your college, course, graduation year, skills, interests, and experience level.
+            </p>
+          </div>
+          <div class="glass-card step-card">
+            <div class="step-number">2</div>
+            <h3 style="margin-bottom:10px;">Get Transparent AI Matches</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Our deterministic matching engine scores every internship and freelance project with clear skill-overlap explanations.
+            </p>
+          </div>
+          <div class="glass-card step-card">
+            <div class="step-number">3</div>
+            <h3 style="margin-bottom:10px;">Apply &amp; Track Progress</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Submit internship applications or freelance proposals, bookmark favorites, and track every status update in real time.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script src="/js/search.js"></script>
+</body>
+</html>

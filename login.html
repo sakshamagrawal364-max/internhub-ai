@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="auth-wrapper">
+    <div class="glass-card auth-card">
+      <h1 style="font-size:1.8rem;margin-bottom:6px;">Welcome Back</h1>
+      <p style="color:var(--text-secondary);margin-bottom:24px;">Log in to access your AI matches, saved listings, and applications.</p>
+
+      <div id="login-error" class="alert alert-error hidden"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email Address</label>
+          <input class="form-control" type="email" id="login-email" required placeholder="you@university.edu" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input class="form-control" type="password" id="login-password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Log In</button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border-subtle);">
+        <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:10px;">Quick Demo Accounts (for testing):</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" id="demo-student-btn" class="btn btn-secondary btn-sm">Fill Demo Student</button>
+          <button type="button" id="demo-admin-btn" class="btn btn-secondary btn-sm">Fill Demo Admin</button>
+        </div>
+      </div>
+
+      <p style="text-align:center;margin-top:20px;font-size:0.9rem;color:var(--text-secondary);">
+        Don't have an account? <a href="/register.html" class="gradient-text" style="font-weight:600;">Create Student Account</a>
+      </p>
+    </div>
+  </main>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

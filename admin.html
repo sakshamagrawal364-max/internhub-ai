@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:2rem;">Admin <span class="gradient-text">Control Center</span></h1>
+        <p style="color:var(--text-secondary);">Manage internships, freelance projects, applications, and registered users.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="expire-past-due-btn" class="btn btn-secondary btn-sm">Expire Past-Due Listings</button>
+        <button id="open-add-internship-btn" class="btn btn-primary btn-sm">+ Add Internship</button>
+        <button id="open-add-freelance-btn" class="btn btn-primary btn-sm">+ Add Freelance Project</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">Total Internships</div>
+        <div class="kpi-value" id="adm-internships">0</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">Freelance Projects</div>
+        <div class="kpi-value" id="adm-freelance">0</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">Registered Users</div>
+        <div class="kpi-value" id="adm-users">0</div>
+      </div>
+      <div class="glass-card kpi-card">
+        <div class="kpi-label">Total Applications</div>
+        <div class="kpi-value" id="adm-apps">0</div>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="internships">Internships</button>
+      <button class="tab-btn" data-tab="freelance">Freelance Projects</button>
+      <button class="tab-btn" data-tab="applications">Applications</button>
+      <button class="tab-btn" data-tab="users">Registered Users</button>
+    </div>
+
+    <div id="admin-tab-content"></div>
+  </main>
+
+  <!-- Add/Edit Internship Modal -->
+  <div class="modal-backdrop" id="adm-internship-modal">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <h2 id="adm-int-modal-title">Add Internship</h2>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('adm-internship-modal').classList.remove('open')">✕</button>
+      </div>
+      <form id="adm-internship-form">
+        <input type="hidden" id="adm-int-id" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Company *</label>
+            <input class="form-control" id="adm-int-company" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input class="form-control" id="adm-int-title" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Domain *</label>
+            <input class="form-control" id="adm-int-domain" required value="Web Development" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location *</label>
+            <input class="form-control" id="adm-int-location" required value="Remote" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Work Mode</label>
+            <select class="form-control" id="adm-int-mode">
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="On-site">On-site</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Experience Level</label>
+            <select class="form-control" id="adm-int-exp">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Stipend Label *</label>
+            <input class="form-control" id="adm-int-stipend" required value="$600/mo" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stipend Numeric ($)</label>
+            <input class="form-control" type="number" id="adm-int-stipend-amt" value="600" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Duration *</label>
+            <input class="form-control" id="adm-int-duration" required value="3 Months" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deadline *</label>
+            <input class="form-control" type="date" id="adm-int-deadline" required value="2027-01-31" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Required Skills (comma-separated)</label>
+          <input class="form-control" id="adm-int-skills" placeholder="JavaScript, Node.js, SQL" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <textarea class="form-control" id="adm-int-desc" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Internship</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add/Edit Freelance Modal -->
+  <div class="modal-backdrop" id="adm-freelance-modal">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <h2 id="adm-free-modal-title">Add Freelance Project</h2>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('adm-freelance-modal').classList.remove('open')">✕</button>
+      </div>
+      <form id="adm-freelance-form">
+        <input type="hidden" id="adm-free-id" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Project Title *</label>
+            <input class="form-control" id="adm-free-title" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Client Name *</label>
+            <input class="form-control" id="adm-free-client" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select class="form-control" id="adm-free-category">
+              <option value="Web Development">Web Development</option>
+              <option value="App Development">App Development</option>
+              <option value="Graphic Design">Graphic Design</option>
+              <option value="Video Editing">Video Editing</option>
+              <option value="Content Writing">Content Writing</option>
+              <option value="Digital Marketing">Digital Marketing</option>
+              <option value="UI/UX Design">UI/UX Design</option>
+              <option value="AI and Machine Learning">AI and Machine Learning</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Experience Level</label>
+            <select class="form-control" id="adm-free-exp">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Budget Label *</label>
+            <input class="form-control" id="adm-free-budget" required value="$500" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Budget Numeric ($)</label>
+            <input class="form-control" type="number" id="adm-free-budget-amt" value="500" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duration *</label>
+          <input class="form-control" id="adm-free-duration" required value="2 Weeks" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Required Skills (comma-separated)</label>
+          <input class="form-control" id="adm-free-skills" placeholder="HTML, CSS, JavaScript" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <textarea class="form-control" id="adm-free-desc" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Project</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await window.InternHub.initPage('admin');
+      if (!user || user.role !== 'admin') {
+        window.InternHub.showToast('Admin access required.', 'error');
+        setTimeout(() => (window.location.href = '/login.html'), 900);
+        return;
+      }
+
+      const { api, escapeHtml, showToast } = window.InternHub;
+      let overview = null;
+      let currentTab = 'internships';
+
+      async function loadOverview() {
+        overview = await api('/api/admin/overview');
+        document.getElementById('adm-internships').textContent = overview.counts.internships;
+        document.getElementById('adm-freelance').textContent = overview.counts.freelance;
+        document.getElementById('adm-users').textContent = overview.counts.users;
+        document.getElementById('adm-apps').textContent = overview.counts.applications;
+        renderTab();
+      }
+
+      function renderTab() {
+        const container = document.getElementById('admin-tab-content');
+        if (!overview) return;
+
+        if (currentTab === 'internships') {
+          container.innerHTML = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Title</th><th>Company</th><th>Stipend</th><th>Deadline</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  ${overview.internships
+                    .map(
+                      (item) => `
+                    <tr>
+                      <td><strong>${escapeHtml(item.title)}</strong></td>
+                      <td>${escapeHtml(item.company)}</td>
+                      <td>${escapeHtml(item.stipend)}</td>
+                      <td>${escapeHtml(item.deadline)}</td>
+                      <td><span class="badge ${item.status === 'active' ? 'badge-green' : 'badge-amber'}">${escapeHtml(item.status)}</span></td>
+                      <td style="display:flex;gap:8px;">
+                        <button class="btn btn-secondary btn-sm" data-toggle-int="${item.id}" data-status="${item.status}">
+                          ${item.status === 'active' ? 'Mark Expired' : 'Reactivate'}
+                        </button>
+                        <button class="btn btn-danger btn-sm" data-del-int="${item.id}">Delete</button>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          container.querySelectorAll('[data-toggle-int]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const nextStatus = btn.dataset.status === 'active' ? 'expired' : 'active';
+              await api(`/api/admin/internships/${btn.dataset.toggleInt}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: nextStatus })
+              });
+              showToast(`Listing marked ${nextStatus}.`, 'success');
+              loadOverview();
+            });
+          });
+
+          container.querySelectorAll('[data-del-int]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              await api(`/api/admin/internships/${btn.dataset.delInt}`, { method: 'DELETE' });
+              showToast('Internship deleted.', 'success');
+              loadOverview();
+            });
+          });
+        } else if (currentTab === 'freelance') {
+          container.innerHTML = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Title</th><th>Client</th><th>Category</th><th>Budget</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  ${overview.freelance
+                    .map(
+                      (item) => `
+                    <tr>
+                      <td><strong>${escapeHtml(item.title)}</strong></td>
+                      <td>${escapeHtml(item.client)}</td>
+                      <td>${escapeHtml(item.category)}</td>
+                      <td>${escapeHtml(item.budget)}</td>
+                      <td><span class="badge ${item.status === 'active' ? 'badge-green' : 'badge-amber'}">${escapeHtml(item.status)}</span></td>
+                      <td style="display:flex;gap:8px;">
+                        <button class="btn btn-secondary btn-sm" data-toggle-free="${item.id}" data-status="${item.status}">
+                          ${item.status === 'active' ? 'Mark Expired' : 'Reactivate'}
+                        </button>
+                        <button class="btn btn-danger btn-sm" data-del-free="${item.id}">Delete</button>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          container.querySelectorAll('[data-toggle-free]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const nextStatus = btn.dataset.status === 'active' ? 'expired' : 'active';
+              await api(`/api/admin/freelance/${btn.dataset.toggleFree}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: nextStatus })
+              });
+              showToast(`Project marked ${nextStatus}.`, 'success');
+              loadOverview();
+            });
+          });
+
+          container.querySelectorAll('[data-del-free]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              await api(`/api/admin/freelance/${btn.dataset.delFree}`, { method: 'DELETE' });
+              showToast('Freelance project deleted.', 'success');
+              loadOverview();
+            });
+          });
+        } else if (currentTab === 'applications') {
+          const statuses = ['Applied', 'Under Review', 'Shortlisted', 'Interview', 'Selected', 'Rejected'];
+          container.innerHTML = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Applicant</th><th>Opportunity</th><th>Type</th><th>Status</th><th>Update Status</th></tr>
+                </thead>
+                <tbody>
+                  ${overview.applications
+                    .map(
+                      (app) => `
+                    <tr>
+                      <td><strong>${escapeHtml(app.user_name)}</strong><div class="opp-org">${escapeHtml(app.user_email)}</div></td>
+                      <td><strong>${escapeHtml(app.opportunity_title)}</strong><div class="opp-org">${escapeHtml(app.opportunity_org)}</div></td>
+                      <td>${escapeHtml(app.application_type)}</td>
+                      <td><span class="status-pill status-${app.status.replace(/\s+/g, '-')}">${escapeHtml(app.status)}</span></td>
+                      <td>
+                        <select class="form-control" style="padding:6px 10px;width:auto;" data-app-status="${app.id}">
+                          ${statuses.map((s) => `<option value="${s}" ${app.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          container.querySelectorAll('[data-app-status]').forEach((sel) => {
+            sel.addEventListener('change', async () => {
+              await api(`/api/admin/applications/${sel.dataset.appStatus}/status`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: sel.value })
+              });
+              showToast('Application status updated & student notified.', 'success');
+              loadOverview();
+            });
+          });
+        } else if (currentTab === 'users') {
+          container.innerHTML = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Name</th><th>Email</th><th>College / Course</th><th>Level</th><th>Role</th></tr>
+                </thead>
+                <tbody>
+                  ${overview.users
+                    .map(
+                      (u) => `
+                    <tr>
+                      <td><strong>${escapeHtml(u.name)}</strong></td>
+                      <td>${escapeHtml(u.email)}</td>
+                      <td>${escapeHtml(u.college || '—')} • ${escapeHtml(u.course || '—')}</td>
+                      <td>${escapeHtml(u.experience_level)}</td>
+                      <td><span class="badge ${u.role === 'admin' ? 'badge-amber' : ''}">${escapeHtml(u.role)}</span></td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentTab = btn.dataset.tab;
+          renderTab();
+        });
+      });
+
+      document.getElementById('open-add-internship-btn').addEventListener('click', () => {
+        document.getElementById('adm-internship-form').reset();
+        document.getElementById('adm-internship-modal').classList.add('open');
+      });
+
+      document.getElementById('open-add-freelance-btn').addEventListener('click', () => {
+        document.getElementById('adm-freelance-form').reset();
+        document.getElementById('adm-freelance-modal').classList.add('open');
+      });
+
+      document.getElementById('expire-past-due-btn').addEventListener('click', async () => {
+        const res = await api('/api/admin/expire-past-due', { method: 'POST' });
+        showToast(`Expired ${res.expiredCount} past-due listing(s).`, 'success');
+        loadOverview();
+      });
+
+      document.getElementById('adm-internship-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const stipendAmt = Number(document.getElementById('adm-int-stipend-amt').value) || 0;
+        await api('/api/admin/internships', {
+          method: 'POST',
+          body: JSON.stringify({
+            company: document.getElementById('adm-int-company').value,
+            title: document.getElementById('adm-int-title').value,
+            domain: document.getElementById('adm-int-domain').value,
+            location: document.getElementById('adm-int-location').value,
+            work_mode: document.getElementById('adm-int-mode').value,
+            experience_level: document.getElementById('adm-int-exp').value,
+            stipend: document.getElementById('adm-int-stipend').value,
+            stipend_amount: stipendAmt,
+            is_paid: stipendAmt > 0,
+            duration: document.getElementById('adm-int-duration').value,
+            deadline: document.getElementById('adm-int-deadline').value,
+            skills: document.getElementById('adm-int-skills').value,
+            description: document.getElementById('adm-int-desc').value
+          })
+        });
+        document.getElementById('adm-internship-modal').classList.remove('open');
+        showToast('Internship created!', 'success');
+        loadOverview();
+      });
+
+      document.getElementById('adm-freelance-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await api('/api/admin/freelance', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('adm-free-title').value,
+            client: document.getElementById('adm-free-client').value,
+            category: document.getElementById('adm-free-category').value,
+            experience_level: document.getElementById('adm-free-exp').value,
+            budget: document.getElementById('adm-free-budget').value,
+            budget_amount: Number(document.getElementById('adm-free-budget-amt').value) || 0,
+            duration: document.getElementById('adm-free-duration').value,
+            skills: document.getElementById('adm-free-skills').value,
+            description: document.getElementById('adm-free-desc').value
+          })
+        });
+        document.getElementById('adm-freelance-modal').classList.remove('open');
+        showToast('Freelance project created!', 'success');
+        loadOverview();
+      });
+
+      loadOverview();
+    });
+  </script>
+</body>
+</html>

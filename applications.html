@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Tracker — INTERNHUB AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div id="main-navbar"></div>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:2rem;">Application <span class="gradient-text">Tracker</span></h1>
+        <p style="color:var(--text-secondary);">Monitor your internship applications and freelance proposals.</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a href="/internships.html" class="btn btn-secondary btn-sm">Find Internships</a>
+        <a href="/freelance.html" class="btn btn-primary btn-sm">Browse Freelance</a>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-filter="all">All Applications</button>
+      <button class="tab-btn" data-filter="internship">Internships</button>
+      <button class="tab-btn" data-filter="freelance">Freelance Proposals</button>
+    </div>
+
+    <div id="applications-container">
+      <div class="glass-card" style="padding:24px;">Loading applications...</div>
+    </div>
+  </main>
+
+  <div id="main-footer"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await window.InternHub.initPage('applications');
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      const { api, escapeHtml, showToast } = window.InternHub;
+      let allApps = [];
+      let activeFilter = 'all';
+
+      async function loadApplications() {
+        const data = await api('/api/applications');
+        allApps = data.applications || [];
+        render();
+      }
+
+      function render() {
+        const container = document.getElementById('applications-container');
+        const filtered = activeFilter === 'all' ? allApps : allApps.filter((a) => a.application_type === activeFilter);
+
+        if (!filtered.length) {
+          container.innerHTML = '<div class="glass-card" style="padding:32px;text-align:center;">No applications found in this category.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Opportunity</th>
+                  <th>Type</th>
+                  <th>Proposal / Note</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered
+                  .map(
+                    (app) => `
+                  <tr>
+                    <td>
+                      <strong>${escapeHtml(app.opportunity?.title || 'Deleted Listing')}</strong>
+                      <div class="opp-org">${escapeHtml(app.opportunity?.company || app.opportunity?.client || '')}</div>
+                    </td>
+                    <td><span class="badge ${app.application_type === 'internship' ? '' : 'badge-blue'}">${app.application_type === 'internship' ? 'Internship' : 'Freelance'}</span></td>
+                    <td style="max-width:300px;">
+                      <div style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(app.proposal || '—')}</div>
+                      ${app.bid_amount ? `<div style="font-size:0.78rem;color:#a5b4fc;margin-top:4px;">Bid: ${escapeHtml(app.bid_amount)} • ${escapeHtml(app.estimated_timeline)}</div>` : ''}
+                    </td>
+                    <td><span class="status-pill status-${app.status.replace(/\s+/g, '-')}">${escapeHtml(app.status)}</span></td>
+                    <td>${escapeHtml(String(app.created_at).slice(0, 10))}</td>
+                    <td>
+                      ${
+                        ['Selected', 'Rejected', 'Withdrawn'].includes(app.status)
+                          ? '<span class="opp-org">—</span>'
+                          : `<button class="btn btn-danger btn-sm" data-withdraw="${app.id}">Withdraw</button>`
+                      }
+                    </td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-withdraw]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await api(`/api/applications/${btn.dataset.withdraw}/withdraw`, { method: 'PATCH' });
+              showToast('Application withdrawn.', 'success');
+              loadApplications();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFilter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      loadApplications();
+    });
+  </script>
+</body>
+</html>
