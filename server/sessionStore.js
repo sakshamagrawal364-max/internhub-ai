@@ -4,22 +4,12 @@ class SQLiteSessionStore extends session.Store {
   constructor(db, options = {}) {
     super();
     this.db = db;
-    this.ttl = options.ttl || 86400 * 7; // 7 days in seconds
+    this.ttl = options.ttl || 86400 * 7;
 
-    this.getStmt = db.prepare('SELECT sess FROM sessions WHERE sid = ? AND expired > ?');
-    this.setStmt = db.prepare(
-      'INSERT INTO sessions (sid, sess, expired) VALUES (?, ?, ?) ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expired = excluded.expired'
-    );
-    this.destroyStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
-    this.cleanupStmt = db.prepare('DELETE FROM sessions WHERE expired <= ?');
-
-    // Periodic cleanup every 15 minutes
     this.timer = setInterval(() => {
       try {
-        this.cleanupStmt.run(Math.floor(Date.now() / 1000));
-      } catch (_) {
-        // Ignore cleanup errors on shutdown
-      }
+        this.db.prepare('DELETE FROM sessions WHERE expired <= ?').run(Math.floor(Date.now() / 1000));
+      } catch (_) {}
     }, 15 * 60 * 1000);
     if (this.timer.unref) this.timer.unref();
   }
@@ -27,7 +17,7 @@ class SQLiteSessionStore extends session.Store {
   get(sid, callback) {
     try {
       const now = Math.floor(Date.now() / 1000);
-      const row = this.getStmt.get(sid, now);
+      const row = this.db.prepare('SELECT sess FROM sessions WHERE sid = ? AND expired > ?').get(sid, now);
       if (!row) return callback(null, null);
       callback(null, JSON.parse(row.sess));
     } catch (err) {
@@ -39,7 +29,11 @@ class SQLiteSessionStore extends session.Store {
     try {
       const maxAge = sess && sess.cookie && sess.cookie.maxAge ? sess.cookie.maxAge / 1000 : this.ttl;
       const expired = Math.floor(Date.now() / 1000 + maxAge);
-      this.setStmt.run(sid, JSON.stringify(sess), expired);
+      this.db
+        .prepare(
+          'INSERT INTO sessions (sid, sess, expired) VALUES (?, ?, ?) ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expired = excluded.expired'
+        )
+        .run(sid, JSON.stringify(sess), expired);
       callback && callback(null);
     } catch (err) {
       callback && callback(err);
@@ -48,7 +42,7 @@ class SQLiteSessionStore extends session.Store {
 
   destroy(sid, callback) {
     try {
-      this.destroyStmt.run(sid);
+      this.db.prepare('DELETE FROM sessions WHERE sid = ?').run(sid);
       callback && callback(null);
     } catch (err) {
       callback && callback(err);

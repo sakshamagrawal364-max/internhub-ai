@@ -487,8 +487,8 @@ const DEMO_FREELANCE = [
   }
 ];
 
-function seedDatabase() {
-  initializeDatabase();
+async function seedDatabase() {
+  await initializeDatabase();
 
   const existingInternships = db.prepare('SELECT COUNT(*) AS count FROM internships').get().count;
   if (existingInternships === 0) {
@@ -628,8 +628,9 @@ function seedDatabase() {
 }
 
 if (require.main === module) {
-  seedDatabase();
-  console.log('Database initialized and seeded successfully.');
+  seedDatabase().then(() => {
+    console.log('Database initialized and seeded successfully.');
+  });
 }
 
 module.exports = { seedDatabase };
