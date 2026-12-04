@@ -490,7 +490,7 @@ const DEMO_FREELANCE = [
 async function seedDatabase() {
   await initializeDatabase();
 
-  const existingInternships = db.prepare('SELECT COUNT(*) AS count FROM internships').get().count;
+  const existingInternships = Number((await db.prepare('SELECT COUNT(*) AS count FROM internships').get()).count);
   if (existingInternships === 0) {
     const insertInternship = db.prepare(`
       INSERT INTO internships (
@@ -503,15 +503,15 @@ async function seedDatabase() {
         @experience_level, @deadline, @logo_initials, @logo_color, 1, 'active'
       )
     `);
-    const insertManyInternships = db.transaction((items) => {
+    const insertManyInternships = db.transaction(async (items) => {
       for (const item of items) {
-        insertInternship.run({ ...item, skills: JSON.stringify(item.skills) });
+        await insertInternship.run({ ...item, skills: JSON.stringify(item.skills) });
       }
     });
-    insertManyInternships(DEMO_INTERNSHIPS);
+    await insertManyInternships(DEMO_INTERNSHIPS);
   }
 
-  const existingFreelance = db.prepare('SELECT COUNT(*) AS count FROM freelance_projects').get().count;
+  const existingFreelance = Number((await db.prepare('SELECT COUNT(*) AS count FROM freelance_projects').get()).count);
   if (existingFreelance === 0) {
     const insertFreelance = db.prepare(`
       INSERT INTO freelance_projects (
@@ -522,15 +522,15 @@ async function seedDatabase() {
         @duration, @experience_level, @posted_date, 1, 'active'
       )
     `);
-    const insertManyFreelance = db.transaction((items) => {
+    const insertManyFreelance = db.transaction(async (items) => {
       for (const item of items) {
-        insertFreelance.run({ ...item, skills: JSON.stringify(item.skills) });
+        await insertFreelance.run({ ...item, skills: JSON.stringify(item.skills) });
       }
     });
-    insertManyFreelance(DEMO_FREELANCE);
+    await insertManyFreelance(DEMO_FREELANCE);
   }
 
-  const existingUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+  const existingUsers = Number((await db.prepare('SELECT COUNT(*) AS count FROM users').get()).count);
   if (existingUsers === 0) {
     const studentHash = bcrypt.hashSync('Student123!', 10);
     const adminHash = bcrypt.hashSync('Admin123!', 10);
@@ -542,7 +542,7 @@ async function seedDatabase() {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    const studentRes = insertUser.run(
+    const studentRes = await insertUser.run(
       'Aarav Sharma',
       'student@internhub.ai',
       studentHash,
@@ -557,7 +557,7 @@ async function seedDatabase() {
       'student'
     );
 
-    insertUser.run(
+    await insertUser.run(
       'Platform Admin',
       'admin@internhub.ai',
       adminHash,
@@ -574,25 +574,24 @@ async function seedDatabase() {
 
     const studentId = studentRes.lastInsertRowid;
 
-    // Add initial sample application, bookmark, and notifications for the demo student
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO applications (user_id, opportunity_id, application_type, proposal, status)
       VALUES (?, 1, 'internship', 'Excited to contribute my JavaScript, Node.js, and SQL skills to NovaStack Labs.', 'Shortlisted')
     `).run(studentId);
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO applications (user_id, opportunity_id, application_type, proposal, bid_amount, estimated_timeline, status)
       VALUES (?, 1, 'freelance', 'I can build the responsive dark-themed landing page and Express/SQLite waitlist endpoint within 12 days.', '$420', '12 Days', 'Under Review')
     `).run(studentId);
 
-    db.prepare(`INSERT INTO bookmarks (user_id, opportunity_id, opportunity_type) VALUES (?, 2, 'internship')`).run(studentId);
-    db.prepare(`INSERT INTO bookmarks (user_id, opportunity_id, opportunity_type) VALUES (?, 7, 'freelance')`).run(studentId);
+    await db.prepare(`INSERT INTO bookmarks (user_id, opportunity_id, opportunity_type) VALUES (?, 2, 'internship')`).run(studentId);
+    await db.prepare(`INSERT INTO bookmarks (user_id, opportunity_id, opportunity_type) VALUES (?, 7, 'freelance')`).run(studentId);
 
     const insertNotif = db.prepare(`
       INSERT INTO notifications (user_id, title, message, type, link, is_read)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
-    insertNotif.run(
+    await insertNotif.run(
       studentId,
       'Application Shortlisted',
       'Your application for Full-Stack Web Development Intern at NovaStack Labs (Demo) moved to Shortlisted!',
@@ -600,7 +599,7 @@ async function seedDatabase() {
       '/applications.html',
       0
     );
-    insertNotif.run(
+    await insertNotif.run(
       studentId,
       'New AI Match Found',
       'Full-Stack Web Development Intern matches your skills (JavaScript, HTML, CSS, Node.js, SQL) with 92%+ compatibility.',
@@ -608,7 +607,7 @@ async function seedDatabase() {
       '/dashboard.html',
       0
     );
-    insertNotif.run(
+    await insertNotif.run(
       studentId,
       'Upcoming Deadline',
       'Digital Marketing & SEO Intern at GrowthLoop Media (Demo) closes on 2026-12-18.',
@@ -616,7 +615,7 @@ async function seedDatabase() {
       '/internships.html',
       0
     );
-    insertNotif.run(
+    await insertNotif.run(
       studentId,
       'New Freelance Project',
       'Customer Support Ticket Classifier (Demo) was posted in AI and Machine Learning ($1,100).',

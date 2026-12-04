@@ -1,6 +1,9 @@
 const initSqlJs = require('sql.js');
+const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
+
+const usePostgres = Boolean(process.env.DATABASE_URL);
 
 const dbPath = process.env.DB_PATH
   ? path.resolve(process.cwd(), process.env.DB_PATH)
@@ -8,21 +11,22 @@ const dbPath = process.env.DB_PATH
     ? '/tmp/internhub.db'
     : path.resolve(__dirname, '../database/internhub.db');
 
-let rawDb = null;
+let rawSqlite = null;
+let pgPool = null;
 let initPromise = null;
 
 function saveToDisk() {
-  if (!rawDb) return;
+  if (!rawSqlite) return;
   try {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    const data = rawDb.export();
+    const data = rawSqlite.export();
     fs.writeFileSync(dbPath, Buffer.from(data));
   } catch (err) {
     console.error('DB save warning:', err.message);
   }
 }
 
-function normalizeArgs(args) {
+function normalizeSqliteArgs(args) {
   if (args.length === 0) return undefined;
   if (args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
     const named = {};
@@ -36,43 +40,96 @@ function normalizeArgs(args) {
   return flat.map((v) => (v === undefined ? null : v));
 }
 
+function toPostgresQuery(sql, args) {
+  // Handle single object of named parameters (@key)
+  if (args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
+    const obj = args[0];
+    const values = [];
+    const keyIndex = new Map();
+    const converted = sql.replace(/@([a-zA-Z0-9_]+)/g, (_, key) => {
+      if (!keyIndex.has(key)) {
+        values.push(obj[key] === undefined ? null : obj[key]);
+        keyIndex.set(key, values.length);
+      }
+      return `$${keyIndex.get(key)}`;
+    });
+    return { text: converted, values };
+  }
+
+  // Handle positional ? parameters
+  const flat = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
+  let idx = 0;
+  const converted = sql.replace(/\?/g, () => `$${++idx}`);
+  return { text: converted, values: flat.map((v) => (v === undefined ? null : v)) };
+}
+
 const db = {
+  isPostgres: usePostgres,
   pragma() {},
-  exec(sql) {
-    rawDb.exec(sql);
+  async exec(sql) {
+    if (usePostgres) {
+      await pgPool.query(sql);
+      return;
+    }
+    rawSqlite.exec(sql);
     saveToDisk();
   },
   transaction(fn) {
-    return (...args) => {
-      rawDb.exec('BEGIN TRANSACTION');
+    return async (...args) => {
+      if (usePostgres) {
+        const client = await pgPool.connect();
+        try {
+          await client.query('BEGIN');
+          const res = await fn(...args);
+          await client.query('COMMIT');
+          return res;
+        } catch (err) {
+          await client.query('ROLLBACK');
+          throw err;
+        } finally {
+          client.release();
+        }
+      }
+
+      rawSqlite.exec('BEGIN TRANSACTION');
       try {
-        const res = fn(...args);
-        rawDb.exec('COMMIT');
+        const res = await fn(...args);
+        rawSqlite.exec('COMMIT');
         saveToDisk();
         return res;
       } catch (err) {
-        rawDb.exec('ROLLBACK');
+        rawSqlite.exec('ROLLBACK');
         throw err;
       }
     };
   },
   prepare(sql) {
     return {
-      get(...args) {
-        const stmt = rawDb.prepare(sql);
+      async get(...args) {
+        if (usePostgres) {
+          const { text, values } = toPostgresQuery(sql, args);
+          const res = await pgPool.query(text, values);
+          return res.rows[0];
+        }
+        const stmt = rawSqlite.prepare(sql);
         try {
-          const bound = normalizeArgs(args);
+          const bound = normalizeSqliteArgs(args);
           if (bound !== undefined) stmt.bind(bound);
           return stmt.step() ? stmt.getAsObject() : undefined;
         } finally {
           stmt.free();
         }
       },
-      all(...args) {
-        const stmt = rawDb.prepare(sql);
+      async all(...args) {
+        if (usePostgres) {
+          const { text, values } = toPostgresQuery(sql, args);
+          const res = await pgPool.query(text, values);
+          return res.rows;
+        }
+        const stmt = rawSqlite.prepare(sql);
         const rows = [];
         try {
-          const bound = normalizeArgs(args);
+          const bound = normalizeSqliteArgs(args);
           if (bound !== undefined) stmt.bind(bound);
           while (stmt.step()) {
             rows.push(stmt.getAsObject());
@@ -82,17 +139,33 @@ const db = {
           stmt.free();
         }
       },
-      run(...args) {
-        const stmt = rawDb.prepare(sql);
+      async run(...args) {
+        if (usePostgres) {
+          let { text, values } = toPostgresQuery(sql, args);
+          const isInsertWithId =
+            /^\s*INSERT\s+INTO\s+/i.test(text) &&
+            !/\bINTO\s+sessions\b/i.test(text) &&
+            !/\bRETURNING\b/i.test(text);
+          if (isInsertWithId) {
+            text = `${text.replace(/;\s*$/, '')} RETURNING id`;
+          }
+          const res = await pgPool.query(text, values);
+          return {
+            changes: res.rowCount ?? 0,
+            lastInsertRowid: res.rows?.[0]?.id ?? 0
+          };
+        }
+
+        const stmt = rawSqlite.prepare(sql);
         try {
-          const bound = normalizeArgs(args);
+          const bound = normalizeSqliteArgs(args);
           if (bound !== undefined) stmt.bind(bound);
           stmt.step();
         } finally {
           stmt.free();
         }
-        const changes = rawDb.getRowsModified();
-        const idRes = rawDb.exec('SELECT last_insert_rowid() AS id');
+        const changes = rawSqlite.getRowsModified();
+        const idRes = rawSqlite.exec('SELECT last_insert_rowid() AS id');
         const lastInsertRowid = idRes[0]?.values?.[0]?.[0] ?? 0;
         saveToDisk();
         return { changes, lastInsertRowid };
@@ -102,25 +175,35 @@ const db = {
 };
 
 async function initializeDatabase() {
-  if (rawDb) return db;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
+    if (usePostgres) {
+      pgPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false }
+      });
+      const schemaPath = path.resolve(__dirname, '../database/schema.postgres.sql');
+      const schema = fs.readFileSync(schemaPath, 'utf-8');
+      await pgPool.query(schema);
+      return db;
+    }
+
     const SQL = await initSqlJs({
       locateFile: () => require.resolve('sql.js/dist/sql-wasm.wasm')
     });
 
     if (fs.existsSync(dbPath)) {
       const fileBuf = fs.readFileSync(dbPath);
-      rawDb = new SQL.Database(fileBuf);
+      rawSqlite = new SQL.Database(fileBuf);
     } else {
-      rawDb = new SQL.Database();
+      rawSqlite = new SQL.Database();
     }
 
-    rawDb.exec('PRAGMA foreign_keys = ON;');
+    rawSqlite.exec('PRAGMA foreign_keys = ON;');
     const schemaPath = path.resolve(__dirname, '../database/schema.sql');
     const schema = fs.readFileSync(schemaPath, 'utf-8');
-    rawDb.exec(schema);
+    rawSqlite.exec(schema);
     saveToDisk();
     return db;
   })();

@@ -4,26 +4,24 @@ const { requireAuth, parseJsonArray } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
-    const rows = db
+    const rows = await db
       .prepare('SELECT * FROM applications WHERE user_id = ? ORDER BY created_at DESC, id DESC')
       .all(req.user.id);
 
-    const enriched = rows.map((app) => {
+    const enriched = [];
+    for (const app of rows) {
       let opportunity = null;
       if (app.application_type === 'internship') {
-        const row = db.prepare('SELECT * FROM internships WHERE id = ?').get(app.opportunity_id);
+        const row = await db.prepare('SELECT * FROM internships WHERE id = ?').get(app.opportunity_id);
         if (row) opportunity = { ...row, skills: parseJsonArray(row.skills) };
       } else {
-        const row = db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
+        const row = await db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
         if (row) opportunity = { ...row, skills: parseJsonArray(row.skills) };
       }
-      return {
-        ...app,
-        opportunity
-      };
-    });
+      enriched.push({ ...app, opportunity });
+    }
 
     res.json({ applications: enriched });
   } catch (err) {
@@ -32,7 +30,7 @@ router.get('/', requireAuth, (req, res) => {
   }
 });
 
-router.post('/', requireAuth, (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
     const { opportunity_id, application_type, proposal = '', bid_amount = '', estimated_timeline = '' } = req.body;
 
@@ -42,12 +40,12 @@ router.post('/', requireAuth, (req, res) => {
 
     let oppTitle = '';
     if (application_type === 'internship') {
-      const opp = db.prepare('SELECT id, title, company, status FROM internships WHERE id = ?').get(opportunity_id);
+      const opp = await db.prepare('SELECT id, title, company, status FROM internships WHERE id = ?').get(opportunity_id);
       if (!opp) return res.status(404).json({ error: 'Internship not found.' });
       if (opp.status === 'expired') return res.status(400).json({ error: 'This internship has expired.' });
       oppTitle = `${opp.title} at ${opp.company}`;
     } else {
-      const opp = db.prepare('SELECT id, title, client, status FROM freelance_projects WHERE id = ?').get(opportunity_id);
+      const opp = await db.prepare('SELECT id, title, client, status FROM freelance_projects WHERE id = ?').get(opportunity_id);
       if (!opp) return res.status(404).json({ error: 'Freelance project not found.' });
       if (opp.status === 'expired') return res.status(400).json({ error: 'This freelance project has expired.' });
       if (!proposal.trim()) {
@@ -56,7 +54,7 @@ router.post('/', requireAuth, (req, res) => {
       oppTitle = `${opp.title} (${opp.client})`;
     }
 
-    const existing = db
+    const existing = await db
       .prepare('SELECT id, status FROM applications WHERE user_id = ? AND opportunity_id = ? AND application_type = ?')
       .get(req.user.id, opportunity_id, application_type);
 
@@ -66,14 +64,14 @@ router.post('/', requireAuth, (req, res) => {
 
     let appId;
     if (existing && existing.status === 'Withdrawn') {
-      db.prepare(`
+      await db.prepare(`
         UPDATE applications
         SET proposal = ?, bid_amount = ?, estimated_timeline = ?, status = 'Applied', updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(proposal.trim(), String(bid_amount).trim(), String(estimated_timeline).trim(), existing.id);
       appId = existing.id;
     } else {
-      const result = db
+      const result = await db
         .prepare(`
           INSERT INTO applications (user_id, opportunity_id, application_type, proposal, bid_amount, estimated_timeline, status)
           VALUES (?, ?, ?, ?, ?, ?, 'Applied')
@@ -82,7 +80,7 @@ router.post('/', requireAuth, (req, res) => {
       appId = result.lastInsertRowid;
     }
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO notifications (user_id, title, message, type, link)
       VALUES (?, ?, ?, 'status', '/applications.html')
     `).run(
@@ -91,7 +89,7 @@ router.post('/', requireAuth, (req, res) => {
       `Your ${application_type === 'internship' ? 'application' : 'freelance proposal'} for "${oppTitle}" has been submitted.`
     );
 
-    const created = db.prepare('SELECT * FROM applications WHERE id = ?').get(appId);
+    const created = await db.prepare('SELECT * FROM applications WHERE id = ?').get(appId);
     res.status(201).json({ application: created });
   } catch (err) {
     console.error('Create application error:', err);
@@ -99,9 +97,9 @@ router.post('/', requireAuth, (req, res) => {
   }
 });
 
-router.patch('/:id/withdraw', requireAuth, (req, res) => {
+router.patch('/:id/withdraw', requireAuth, async (req, res) => {
   try {
-    const app = db.prepare('SELECT * FROM applications WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    const app = await db.prepare('SELECT * FROM applications WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
     if (!app) {
       return res.status(404).json({ error: 'Application not found.' });
     }
@@ -109,7 +107,7 @@ router.patch('/:id/withdraw', requireAuth, (req, res) => {
       return res.status(400).json({ error: `Cannot withdraw an application with status "${app.status}".` });
     }
 
-    db.prepare("UPDATE applications SET status = 'Withdrawn', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(app.id);
+    await db.prepare("UPDATE applications SET status = 'Withdrawn', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(app.id);
     res.json({ message: 'Application withdrawn.', id: app.id, status: 'Withdrawn' });
   } catch (err) {
     console.error('Withdraw error:', err);

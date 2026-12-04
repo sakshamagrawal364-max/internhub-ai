@@ -19,7 +19,7 @@ function formatFreelance(row, user = null, bookmarkedIds = new Set(), appliedIds
   return item;
 }
 
-router.get('/', optionalAuth, (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   try {
     const {
       q = '',
@@ -40,7 +40,7 @@ router.get('/', optionalAuth, (req, res) => {
 
     if (q.trim()) {
       const like = `%${q.trim()}%`;
-      conditions.push('(title LIKE ? OR client LIKE ? OR description LIKE ? OR skills LIKE ? OR category LIKE ?)');
+      conditions.push('(LOWER(title) LIKE LOWER(?) OR LOWER(client) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?) OR LOWER(skills) LIKE LOWER(?) OR LOWER(category) LIKE LOWER(?))');
       params.push(like, like, like, like, like);
     }
 
@@ -70,16 +70,14 @@ router.get('/', optionalAuth, (req, res) => {
       orderClause = 'ORDER BY budget_amount DESC, id DESC';
     }
 
-    const rows = db.prepare(`SELECT * FROM freelance_projects ${whereClause} ${orderClause}`).all(...params);
+    const rows = await db.prepare(`SELECT * FROM freelance_projects ${whereClause} ${orderClause}`).all(...params);
 
     const bookmarkedIds = new Set();
     const appliedIds = new Set();
     if (req.user) {
-      db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'freelance'")
-        .all(req.user.id)
+      (await db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'freelance'").all(req.user.id))
         .forEach((b) => bookmarkedIds.add(b.opportunity_id));
-      db.prepare("SELECT opportunity_id FROM applications WHERE user_id = ? AND application_type = 'freelance' AND status != 'Withdrawn'")
-        .all(req.user.id)
+      (await db.prepare("SELECT opportunity_id FROM applications WHERE user_id = ? AND application_type = 'freelance' AND status != 'Withdrawn'").all(req.user.id))
         .forEach((a) => appliedIds.add(a.opportunity_id));
     }
 
@@ -96,9 +94,9 @@ router.get('/', optionalAuth, (req, res) => {
   }
 });
 
-router.get('/:id', optionalAuth, (req, res) => {
+router.get('/:id', optionalAuth, async (req, res) => {
   try {
-    const row = db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
+    const row = await db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
     if (!row) {
       return res.status(404).json({ error: 'Freelance project not found.' });
     }
@@ -106,16 +104,16 @@ router.get('/:id', optionalAuth, (req, res) => {
     const bookmarkedIds = new Set();
     const appliedIds = new Set();
     if (req.user) {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO recently_viewed (user_id, opportunity_id, opportunity_type, viewed_at)
         VALUES (?, ?, 'freelance', CURRENT_TIMESTAMP)
         ON CONFLICT(user_id, opportunity_id, opportunity_type) DO UPDATE SET viewed_at = CURRENT_TIMESTAMP
       `).run(req.user.id, row.id);
 
-      const bm = db.prepare("SELECT 1 FROM bookmarks WHERE user_id = ? AND opportunity_id = ? AND opportunity_type = 'freelance'").get(req.user.id, row.id);
+      const bm = await db.prepare("SELECT 1 FROM bookmarks WHERE user_id = ? AND opportunity_id = ? AND opportunity_type = 'freelance'").get(req.user.id, row.id);
       if (bm) bookmarkedIds.add(row.id);
 
-      const app = db.prepare("SELECT 1 FROM applications WHERE user_id = ? AND opportunity_id = ? AND application_type = 'freelance' AND status != 'Withdrawn'").get(req.user.id, row.id);
+      const app = await db.prepare("SELECT 1 FROM applications WHERE user_id = ? AND opportunity_id = ? AND application_type = 'freelance' AND status != 'Withdrawn'").get(req.user.id, row.id);
       if (app) appliedIds.add(row.id);
     }
 

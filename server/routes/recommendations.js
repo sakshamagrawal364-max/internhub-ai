@@ -5,19 +5,17 @@ const { calculateMatch } = require('../aiMatcher');
 
 const router = express.Router();
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
-    const internships = db.prepare("SELECT * FROM internships WHERE status = 'active'").all();
-    const projects = db.prepare("SELECT * FROM freelance_projects WHERE status = 'active'").all();
+    const internships = await db.prepare("SELECT * FROM internships WHERE status = 'active'").all();
+    const projects = await db.prepare("SELECT * FROM freelance_projects WHERE status = 'active'").all();
 
     const bookmarkedInternships = new Set(
-      db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'internship'")
-        .all(req.user.id)
+      (await db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'internship'").all(req.user.id))
         .map((r) => r.opportunity_id)
     );
     const bookmarkedFreelance = new Set(
-      db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'freelance'")
-        .all(req.user.id)
+      (await db.prepare("SELECT opportunity_id FROM bookmarks WHERE user_id = ? AND opportunity_type = 'freelance'").all(req.user.id))
         .map((r) => r.opportunity_id)
     );
 

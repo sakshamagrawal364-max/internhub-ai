@@ -14,41 +14,48 @@ function normalizeSkills(skills) {
   return '[]';
 }
 
-router.get('/overview', (req, res) => {
+router.get('/overview', async (req, res) => {
   try {
-    const internships = db.prepare('SELECT * FROM internships ORDER BY id DESC').all().map((r) => ({
+    const internships = (await db.prepare('SELECT * FROM internships ORDER BY id DESC').all()).map((r) => ({
       ...r,
       skills: parseJsonArray(r.skills),
       is_paid: Boolean(r.is_paid),
       is_demo: Boolean(r.is_demo)
     }));
 
-    const freelance = db.prepare('SELECT * FROM freelance_projects ORDER BY id DESC').all().map((r) => ({
+    const freelance = (await db.prepare('SELECT * FROM freelance_projects ORDER BY id DESC').all()).map((r) => ({
       ...r,
       skills: parseJsonArray(r.skills),
       is_demo: Boolean(r.is_demo)
     }));
 
-    const users = db
-      .prepare('SELECT id, name, email, college, course, graduation_year, skills, experience_level, role, created_at FROM users ORDER BY id DESC')
-      .all()
-      .map((u) => ({ ...u, skills: parseJsonArray(u.skills) }));
+    const users = (
+      await db
+        .prepare('SELECT id, name, email, college, course, graduation_year, skills, experience_level, role, created_at FROM users ORDER BY id DESC')
+        .all()
+    ).map((u) => ({ ...u, skills: parseJsonArray(u.skills) }));
 
-    const applications = db
+    const rawApps = await db
       .prepare(`
         SELECT a.*, u.name AS user_name, u.email AS user_email
         FROM applications a
         JOIN users u ON u.id = a.user_id
         ORDER BY a.created_at DESC, a.id DESC
       `)
-      .all()
-      .map((app) => {
-        const opp =
-          app.application_type === 'internship'
-            ? db.prepare('SELECT title, company AS org FROM internships WHERE id = ?').get(app.opportunity_id)
-            : db.prepare('SELECT title, client AS org FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
-        return { ...app, opportunity_title: opp ? opp.title : 'Deleted listing', opportunity_org: opp ? opp.org : '' };
+      .all();
+
+    const applications = [];
+    for (const app of rawApps) {
+      const opp =
+        app.application_type === 'internship'
+          ? await db.prepare('SELECT title, company AS org FROM internships WHERE id = ?').get(app.opportunity_id)
+          : await db.prepare('SELECT title, client AS org FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
+      applications.push({
+        ...app,
+        opportunity_title: opp ? opp.title : 'Deleted listing',
+        opportunity_org: opp ? opp.org : ''
       });
+    }
 
     res.json({
       counts: {
@@ -69,7 +76,7 @@ router.get('/overview', (req, res) => {
   }
 });
 
-router.post('/internships', (req, res) => {
+router.post('/internships', async (req, res) => {
   try {
     const {
       company,
@@ -92,13 +99,14 @@ router.post('/internships', (req, res) => {
       return res.status(400).json({ error: 'Company, title, description, domain, location, and deadline are required.' });
     }
 
-    const initials = company
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() || '')
-      .join('') || 'IH';
+    const initials =
+      company
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() || '')
+        .join('') || 'IH';
 
-    const result = db
+    const result = await db
       .prepare(`
         INSERT INTO internships (
           company, title, description, domain, skills, location, work_mode,
@@ -124,7 +132,7 @@ router.post('/internships', (req, res) => {
         initials
       );
 
-    const created = db.prepare('SELECT * FROM internships WHERE id = ?').get(result.lastInsertRowid);
+    const created = await db.prepare('SELECT * FROM internships WHERE id = ?').get(result.lastInsertRowid);
     res.status(201).json({ internship: { ...created, skills: parseJsonArray(created.skills) } });
   } catch (err) {
     console.error('Admin create internship error:', err);
@@ -132,9 +140,9 @@ router.post('/internships', (req, res) => {
   }
 });
 
-router.put('/internships/:id', (req, res) => {
+router.put('/internships/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT * FROM internships WHERE id = ?').get(req.params.id);
+    const existing = await db.prepare('SELECT * FROM internships WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Internship not found.' });
 
     const {
@@ -155,7 +163,7 @@ router.put('/internships/:id', (req, res) => {
       status = existing.status
     } = req.body;
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE internships SET
         company = ?, title = ?, description = ?, domain = ?, skills = ?,
         location = ?, work_mode = ?, is_paid = ?, stipend = ?, stipend_amount = ?,
@@ -180,7 +188,7 @@ router.put('/internships/:id', (req, res) => {
       req.params.id
     );
 
-    const updated = db.prepare('SELECT * FROM internships WHERE id = ?').get(req.params.id);
+    const updated = await db.prepare('SELECT * FROM internships WHERE id = ?').get(req.params.id);
     res.json({ internship: { ...updated, skills: parseJsonArray(updated.skills) } });
   } catch (err) {
     console.error('Admin update internship error:', err);
@@ -188,9 +196,9 @@ router.put('/internships/:id', (req, res) => {
   }
 });
 
-router.delete('/internships/:id', (req, res) => {
+router.delete('/internships/:id', async (req, res) => {
   try {
-    const info = db.prepare('DELETE FROM internships WHERE id = ?').run(req.params.id);
+    const info = await db.prepare('DELETE FROM internships WHERE id = ?').run(req.params.id);
     if (info.changes === 0) return res.status(404).json({ error: 'Internship not found.' });
     res.json({ message: 'Internship deleted.' });
   } catch (err) {
@@ -199,7 +207,7 @@ router.delete('/internships/:id', (req, res) => {
   }
 });
 
-router.post('/freelance', (req, res) => {
+router.post('/freelance', async (req, res) => {
   try {
     const {
       title,
@@ -218,7 +226,7 @@ router.post('/freelance', (req, res) => {
     }
 
     const postedDate = new Date().toISOString().slice(0, 10);
-    const result = db
+    const result = await db
       .prepare(`
         INSERT INTO freelance_projects (
           title, client, description, category, skills, budget, budget_amount,
@@ -238,7 +246,7 @@ router.post('/freelance', (req, res) => {
         postedDate
       );
 
-    const created = db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(result.lastInsertRowid);
+    const created = await db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(result.lastInsertRowid);
     res.status(201).json({ project: { ...created, skills: parseJsonArray(created.skills) } });
   } catch (err) {
     console.error('Admin create freelance error:', err);
@@ -246,9 +254,9 @@ router.post('/freelance', (req, res) => {
   }
 });
 
-router.put('/freelance/:id', (req, res) => {
+router.put('/freelance/:id', async (req, res) => {
   try {
-    const existing = db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
+    const existing = await db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Freelance project not found.' });
 
     const {
@@ -264,7 +272,7 @@ router.put('/freelance/:id', (req, res) => {
       status = existing.status
     } = req.body;
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE freelance_projects SET
         title = ?, client = ?, description = ?, category = ?, skills = ?,
         budget = ?, budget_amount = ?, duration = ?, experience_level = ?, status = ?
@@ -283,7 +291,7 @@ router.put('/freelance/:id', (req, res) => {
       req.params.id
     );
 
-    const updated = db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
+    const updated = await db.prepare('SELECT * FROM freelance_projects WHERE id = ?').get(req.params.id);
     res.json({ project: { ...updated, skills: parseJsonArray(updated.skills) } });
   } catch (err) {
     console.error('Admin update freelance error:', err);
@@ -291,9 +299,9 @@ router.put('/freelance/:id', (req, res) => {
   }
 });
 
-router.delete('/freelance/:id', (req, res) => {
+router.delete('/freelance/:id', async (req, res) => {
   try {
-    const info = db.prepare('DELETE FROM freelance_projects WHERE id = ?').run(req.params.id);
+    const info = await db.prepare('DELETE FROM freelance_projects WHERE id = ?').run(req.params.id);
     if (info.changes === 0) return res.status(404).json({ error: 'Freelance project not found.' });
     res.json({ message: 'Freelance project deleted.' });
   } catch (err) {
@@ -302,7 +310,7 @@ router.delete('/freelance/:id', (req, res) => {
   }
 });
 
-router.patch('/applications/:id/status', (req, res) => {
+router.patch('/applications/:id/status', async (req, res) => {
   try {
     const { status } = req.body;
     const allowed = ['Applied', 'Under Review', 'Shortlisted', 'Interview', 'Selected', 'Rejected'];
@@ -310,17 +318,17 @@ router.patch('/applications/:id/status', (req, res) => {
       return res.status(400).json({ error: 'Invalid status value.' });
     }
 
-    const app = db.prepare('SELECT * FROM applications WHERE id = ?').get(req.params.id);
+    const app = await db.prepare('SELECT * FROM applications WHERE id = ?').get(req.params.id);
     if (!app) return res.status(404).json({ error: 'Application not found.' });
 
-    db.prepare('UPDATE applications SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(status, app.id);
+    await db.prepare('UPDATE applications SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(status, app.id);
 
     const opp =
       app.application_type === 'internship'
-        ? db.prepare('SELECT title FROM internships WHERE id = ?').get(app.opportunity_id)
-        : db.prepare('SELECT title FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
+        ? await db.prepare('SELECT title FROM internships WHERE id = ?').get(app.opportunity_id)
+        : await db.prepare('SELECT title FROM freelance_projects WHERE id = ?').get(app.opportunity_id);
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO notifications (user_id, title, message, type, link)
       VALUES (?, ?, ?, 'status', '/applications.html')
     `).run(
@@ -336,10 +344,10 @@ router.patch('/applications/:id/status', (req, res) => {
   }
 });
 
-router.post('/expire-past-due', (req, res) => {
+router.post('/expire-past-due', async (req, res) => {
   try {
-    const info = db
-      .prepare("UPDATE internships SET status = 'expired' WHERE deadline < date('now') AND status = 'active'")
+    const info = await db
+      .prepare("UPDATE internships SET status = 'expired' WHERE deadline < CURRENT_DATE AND status = 'active'")
       .run();
     res.json({ expiredCount: info.changes });
   } catch (err) {

@@ -19,7 +19,7 @@ function normalizeTagList(input) {
   return [];
 }
 
-router.post('/register', (req, res) => {
+router.post('/register', async (req, res) => {
   try {
     const {
       name,
@@ -41,7 +41,7 @@ router.post('/register', (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(normalizedEmail);
+    const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(normalizedEmail);
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
@@ -52,7 +52,7 @@ router.post('/register', (req, res) => {
     const validLevels = ['Beginner', 'Intermediate', 'Advanced'];
     const expLevel = validLevels.includes(experience_level) ? experience_level : 'Beginner';
 
-    const result = db
+    const result = await db
       .prepare(`
         INSERT INTO users (
           name, email, password_hash, college, course, graduation_year,
@@ -73,18 +73,17 @@ router.post('/register', (req, res) => {
 
     const userId = result.lastInsertRowid;
 
-    // Create initial welcome notification
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO notifications (user_id, title, message, type, link)
       VALUES (?, ?, ?, 'match', '/dashboard.html')
     `).run(
       userId,
       'Welcome to INTERNHUB AI',
-      `Your profile is active! Our AI Skill Matcher has ranked opportunities based on your ${parsedSkills.length} skill(s).`,
+      `Your profile is active! Our AI Skill Matcher has ranked opportunities based on your ${parsedSkills.length} skill(s).`
     );
 
     req.session.userId = userId;
-    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    const userRow = await db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
     const user = sanitizeUser(userRow);
 
     res.status(201).json({
@@ -97,7 +96,7 @@ router.post('/register', (req, res) => {
   }
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -105,7 +104,7 @@ router.post('/login', (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(normalizedEmail);
+    const userRow = await db.prepare('SELECT * FROM users WHERE email = ?').get(normalizedEmail);
     if (!userRow || !bcrypt.compareSync(password, userRow.password_hash)) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
@@ -132,22 +131,27 @@ router.post('/logout', (req, res) => {
   });
 });
 
-router.get('/me', (req, res) => {
-  if (!req.session || !req.session.userId) {
-    return res.json({ user: null });
+router.get('/me', async (req, res) => {
+  try {
+    if (!req.session || !req.session.userId) {
+      return res.json({ user: null });
+    }
+    const userRow = await db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId);
+    if (!userRow) {
+      return res.json({ user: null });
+    }
+    const user = sanitizeUser(userRow);
+    res.json({
+      user,
+      profileCompletion: calculateProfileCompletion(user)
+    });
+  } catch (err) {
+    console.error('Me error:', err);
+    res.status(500).json({ error: 'Failed to load session.' });
   }
-  const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId);
-  if (!userRow) {
-    return res.json({ user: null });
-  }
-  const user = sanitizeUser(userRow);
-  res.json({
-    user,
-    profileCompletion: calculateProfileCompletion(user)
-  });
 });
 
-router.put('/profile', requireAuth, (req, res) => {
+router.put('/profile', requireAuth, async (req, res) => {
   try {
     const {
       name,
@@ -169,7 +173,7 @@ router.put('/profile', requireAuth, (req, res) => {
     const updatedSkills = skills !== undefined ? normalizeTagList(skills) : req.user.skills;
     const updatedInterests = interests !== undefined ? normalizeTagList(interests) : req.user.interests;
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE users SET
         name = ?,
         college = ?,
@@ -194,7 +198,7 @@ router.put('/profile', requireAuth, (req, res) => {
       req.user.id
     );
 
-    const updatedRow = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    const updatedRow = await db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     const user = sanitizeUser(updatedRow);
     res.json({
       user,
@@ -206,7 +210,7 @@ router.put('/profile', requireAuth, (req, res) => {
   }
 });
 
-router.put('/password', requireAuth, (req, res) => {
+router.put('/password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) {
@@ -216,13 +220,13 @@ router.put('/password', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'New password must be at least 6 characters.' });
     }
 
-    const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+    const row = await db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
     if (!bcrypt.compareSync(currentPassword, row.password_hash)) {
       return res.status(400).json({ error: 'Current password is incorrect.' });
     }
 
     const newHash = bcrypt.hashSync(newPassword, 10);
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, req.user.id);
+    await db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, req.user.id);
     res.json({ message: 'Password updated successfully.' });
   } catch (err) {
     console.error('Password update error:', err);
